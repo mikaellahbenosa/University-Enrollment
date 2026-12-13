@@ -1,0 +1,209 @@
+/*
+AI Usage:
+- Searched how to handle having duplication of the same attributes inside different classes -> creating abstract class
+- Searched how to directly access a private class inside a child class -> using getter and setter
+- Searched how to handle hardcoded assumption
+- Helps to debug when having multiple errors
+- searched how to handle inconsistent parameter behavior
+- guide on how to create new option under UniversityLegacySystem class (main)
+- searched on how to prevent assessment update and notify the user of the invalid input
+- searched on how to create polymorphism handles whether it's a flat grant or discount rate
+- Searched on how to validate input to ensure negative discounts or grants are rejected
+*/
+
+import java.util.ArrayList;
+import java.util.Scanner;
+
+interface UniversityEntityOperations {
+    void registerToSystem();
+    void enrollCourse(String courseCode, int units);
+    void dropCourse(String courseCode);
+    double calculateTuitionOrStipend();
+    void processPayment(double amount);
+    void applyScholarshipOrGrant(double percentage); 
+    String getGrantOrDiscountPrompt(); //new helper method to remove instanceof
+    void issueTranscriptOrRecord();
+    void approveClearance();
+    String getDetails();// additional method to solve massive if-else blocks & naive downcasting everywhere
+}
+
+public class UniversityLegacySystem {
+
+    public static ArrayList<UniversityEntityOperations> database = new ArrayList<>();
+    public static Scanner scanner = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        
+        database.add(new RegularUndergrad("2026-001", "Maria Santos", "BS Information Technology"));
+        database.add(new GraduateStudent("2026-002", "Juan Dela Cruz", "AI in Distributed Systems"));
+        database.add(new InternationalExchangeStudent("2026-003", "Kenji Takahashi", "Tokyo Tech", "ACTIVE"));
+        database.add(new TeachingAssistant("2026-004", "Elena Reyes", "CS101 - Intro to Programming"));
+        database.add(new ExternalAuditor("2026-005", "Carlos Mendoza", "Department of Science and Tech"));
+
+        boolean running = true;
+
+        while (running) {
+            System.out.println("\n=======================================================");
+            System.out.println("   UNIVERSITY ENROLLMENT & BILLING SYSTEM (LEGACY v1)  ");
+            System.out.println("=======================================================");
+            System.out.println("1. List All Registered Records");
+            System.out.println("2. Register New Person");
+            System.out.println("3. Enroll Course");
+            System.out.println("4. Assess Tuition / Billing & Apply Grant");
+            System.out.println("5. Process Payment");
+            System.out.println("6. View Official Record & Check Clearance");
+            System.out.println("7. Special Administrative Update");
+            System.out.println("8. Drop Course"); //added drop course option
+            System.out.println("0. Exit System");
+            System.out.print("Select option: ");
+
+            String choice = scanner.nextLine();
+
+            if (choice.equals("1")) {//used polymorphism, created new method and separate each in every class
+                for (int i = 0; i < database.size(); i++) {
+                    UniversityEntityOperations entity = database.get(i);
+                        System.out.println( i + ": " + entity.getDetails());
+                    }
+            } else if (choice.equals("2")) {
+                System.out.print("Type (1=Undergrad, 2=Grad, 3=Exchange, 4=TA, 5=Auditor): ");
+                String type = scanner.nextLine();
+                System.out.print("Enter ID: ");
+                String id = scanner.nextLine();
+                System.out.print("Enter Full Name: ");
+                String name = scanner.nextLine();
+
+                if (type.equals("1")) {
+                    System.out.print("Enter Degree Program: ");
+                    String prog = scanner.nextLine();
+                    RegularUndergrad u = new RegularUndergrad(id, name, prog);
+                    u.registerToSystem();
+                    database.add(u);
+                } else if (type.equals("2")) {
+                    System.out.print("Enter Thesis Topic: ");
+                    String topic = scanner.nextLine();
+                    GraduateStudent g = new GraduateStudent(id, name, topic);
+                    g.registerToSystem();
+                    database.add(g);
+                } else if (type.equals("3")) {
+                    System.out.print("Enter Home University: ");
+                    String uni = scanner.nextLine();
+                    System.out.print("Enter Visa Status (ACTIVE/EXPIRED): ");
+                    String visa = scanner.nextLine();
+                    InternationalExchangeStudent ex = new InternationalExchangeStudent(id, name, uni, visa);
+                    ex.registerToSystem();
+                    database.add(ex);
+                } else if (type.equals("4")) {
+                    System.out.print("Enter Assigned Course to Assist: ");
+                    String course = scanner.nextLine();
+                    TeachingAssistant ta = new TeachingAssistant(id, name, course);
+                    ta.registerToSystem();
+                    database.add(ta);
+                } else if (type.equals("5")) {
+                    System.out.print("Enter External Organization: ");
+                    String org = scanner.nextLine();
+                    ExternalAuditor au = new ExternalAuditor(id, name, org);
+                    au.registerToSystem();
+                    database.add(au);
+                } else {
+                    System.out.println("[ERROR] Unknown type.");
+                }
+            } else if (choice.equals("3")) {
+                UniversityEntityOperations entity = selectEntity();
+                if (entity != null) {
+                    System.out.print("Course Code (e.g., IT202): ");
+                    String code = scanner.nextLine();
+                    System.out.print("Units: ");
+                    int units = Integer.parseInt(scanner.nextLine());
+                    entity.enrollCourse(code, units);
+                }
+            } else if (choice.equals("4")) {
+                UniversityEntityOperations entity = selectEntity();
+                if (entity != null) {
+                    double initialDue = entity.calculateTuitionOrStipend();
+                    System.out.println("[ASSESSMENT] Initial Computed Amount: PHP " + initialDue);
+                    System.out.print("Apply Grant/Discount? (y/n): ");
+                    if (scanner.nextLine().equalsIgnoreCase("y")) { //no instanceof needed, each class provides its own prompt
+                    
+                    System.out.print(entity.getGrantOrDiscountPrompt());
+                    double val = Double.parseDouble(scanner.nextLine());
+                    // Validate input to ensure negative discounts or grants are rejected
+                    if (val >= 0) { 
+                    entity.applyScholarshipOrGrant(val); // Polymorphism handles whether it's a flat grant or discount rate
+                        System.out.println("[ASSESSMENT] Updated Amount: PHP " + entity.calculateTuitionOrStipend());
+                    // Prevent assessment update and notify the user of the invalid input
+                    } else {
+                        System.out.println("[ERROR] Negative values are not allowed. No changes were applied.");
+                        System.out.println("[ASSESSMENT] Amount remains unchanged: PHP " + entity.calculateTuitionOrStipend());
+                    }
+                }
+            }
+            } else if (choice.equals("5")) {
+                UniversityEntityOperations entity = selectEntity();
+                if (entity != null) {
+                    System.out.print("Enter Payment Amount (PHP): ");
+                    double amt = Double.parseDouble(scanner.nextLine());
+                    entity.processPayment(amt);
+                }
+            } else if (choice.equals("6")) {
+                UniversityEntityOperations entity = selectEntity();
+                if (entity != null) {
+                    entity.issueTranscriptOrRecord();
+                    entity.approveClearance();
+                }
+            } else if (choice.equals("7")) {
+                System.out.print("Enter Record Index to modify special attribute: ");
+                int idx = Integer.parseInt(scanner.nextLine());
+                UniversityEntityOperations target = database.get(idx);
+
+                System.out.println("1. Update Thesis Topic (Grad Only)");
+                System.out.println("2. Update Visa Status (Exchange Only)");
+                System.out.println("3. Update Stipend Amount (TA Only)");
+                
+                System.out.println("Choose an option: "); //add this in output for clarity
+                String sub = scanner.nextLine();
+
+                if (sub.equals("1") && target instanceof GraduateStudent) {//using the instanceof
+                    GraduateStudent grad = (GraduateStudent) target;
+                    System.out.print("New Thesis Topic: ");
+                    grad.setThesisTopic(scanner.nextLine());
+                    System.out.println("Updated successfully.");
+                } else if (sub.equals("2") && target instanceof InternationalExchangeStudent) {
+                    InternationalExchangeStudent ex = (InternationalExchangeStudent) target;
+                    System.out.print("New Visa Status: ");
+                    ex.setVisaStatus(scanner.nextLine());
+                    System.out.println("Updated successfully.");
+                } else if (sub.equals("3") && target instanceof TeachingAssistant) {
+                    TeachingAssistant ta = (TeachingAssistant) target;
+                    System.out.print("New Monthly Stipend: ");
+                    ta.setMonthlyStipend(Double.parseDouble(scanner.nextLine()));
+                    System.out.println("Updated successfully.");
+                }
+            
+            } else if (choice.equals("8")) { //added new option for dropCourse
+                UniversityEntityOperations entity = selectEntity();
+                if (entity != null) {
+                    System.out.println("Enter Course code to drop: ");
+                    String code = scanner.nextLine();
+                    entity.dropCourse(code);
+                }
+            
+            } else if (choice.equals("0")) {
+                running = false;
+                System.out.println("Shutting down University Legacy System...");
+            } else {
+                System.out.println("Invalid option.");
+            }
+        }
+        scanner.close();
+    }
+    
+    public static UniversityEntityOperations selectEntity() {
+        System.out.print("Enter Record Index (0 to " + (database.size() - 1) + "): ");
+        int idx = Integer.parseInt(scanner.nextLine());
+        if (idx < 0 || idx >= database.size()) {
+            System.out.println("[ERROR] Invalid index.");
+            return null;
+            }
+            return database.get(idx);
+        }
+    }
